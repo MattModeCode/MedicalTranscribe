@@ -8,9 +8,9 @@ struct MedicalTranscribeApp: App {
         Window("MedicalTranscribe", id: "main") {
             ContentView()
                 .environment(app)
-                .frame(minWidth: 560, minHeight: 420)
+                .frame(minWidth: 820, minHeight: 460)
         }
-        .defaultSize(width: 760, height: 640)
+        .defaultSize(width: 1080, height: 700)
         .commands { TranscriptCommands(app: app) }
 
         Settings {
@@ -31,16 +31,28 @@ struct TranscriptCommands: Commands {
             Button("Open Recording…") { app.isImporting = true }
                 .keyboardShortcut("o")
                 .disabled(!app.canTranscribe)
+            Button("New Folder…") { app.rename(.newFolder(for: [])) }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .saveItem) {
-            Button("Export Transcript…") { app.isExporting = true }
-                .keyboardShortcut("s")
-                .disabled(app.transcript == nil)
+            ForEach(ExportFormat.allCases, id: \.self) { format in
+                Button("Export as \(format.name)…") {
+                    app.export(app.selection, as: format, timestamps: timestamps, speakers: speakers)
+                }
+                .keyboardShortcut("s", modifiers: format == .text ? .command : [.command, .shift])
+            }
+            .disabled(app.selection.isEmpty)
+            Divider()
+            Button("Rename…") { if let record = app.record { app.rename(.record(record.id)) } }
+                .disabled(app.record == nil)
+            Button("Delete…") { app.deletion = .records(app.selection) }
+                .keyboardShortcut(.delete)
+                .disabled(app.selection.isEmpty)
         }
         CommandGroup(after: .pasteboard) {
             Button("Copy Transcript") { app.copy(timestamps: timestamps, speakers: speakers) }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
-                .disabled(app.transcript == nil)
+                .disabled(app.record == nil)
         }
         CommandGroup(before: .toolbar) {
             Toggle("Show Timestamps", isOn: $timestamps)

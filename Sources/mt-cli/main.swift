@@ -33,4 +33,4 @@ let transcript = try await transcriber.transcribe(
     URL(filePath: file), model: model, in: store.directory(for: model),
     speakers: (.speakers, store.directory(for: .speakers)))
 print(transcript.text(timestamps: !plain, speakers: !plain))
-log(String(format: "%.0f s of audio in %.2f s, %d speakers", transcript.duration, transcript.processingTime, transcript.speakerCount))
+log(String(format: "%.0f s of audio in %.2f s, %d speakers", transcript.duration, transcript.processingTime, transcript.speakers.count))
