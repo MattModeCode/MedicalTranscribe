@@ -4,6 +4,13 @@ A Mac app that transcribes medical recordings on the Mac itself. It labels who i
 
 Runs on macOS 14 or later, on Apple silicon and Intel.
 
+## Installing
+
+1. Download the zip from the [latest release](https://github.com/MattModeCode/MedicalTranscribe/releases/latest), unzip it and move the app to Applications.
+2. Open it. The app is not notarized by Apple, so macOS blocks it the first time. If you trust it, go to System Settings > Privacy & Security and choose Open Anyway.
+
+This is not a certified medical device.
+
 ## Using it
 
 1. Open the app and download the recommended model.
@@ -72,3 +79,5 @@ Apple silicon uses [FluidAudio](https://github.com/FluidInference/FluidAudio) (C
 ## Licences
 
 Models are downloaded from their publishers under their own terms: Cohere Transcribe 2.0 Nano (Apache 2.0), Parakeet (CC BY 4.0) and Nemotron 3 Diarization (OpenMDW 1.1). For MedASR: HAI-DEF is provided under and subject to the Health AI Developer Foundations Terms of Use found at https://developers.google.com/health-ai-developer-foundations/terms.
+
+Licences for the libraries inside the app are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
