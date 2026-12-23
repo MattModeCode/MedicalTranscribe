@@ -33,7 +33,7 @@ Apple M5 Pro, eight mock consultations from [PriMock57](https://github.com/babyl
 
 | | Cohere Transcribe 2.0 Nano | Parakeet Ultra |
 |---|---|---|
-| One hour of audio | 12 s | 6 to 9 s |
+| One hour of audio | 12 to 14 s | 6 to 9 s |
 | 7 to 14 minute visit | 1.7 to 3.4 s | 1.2 to 3.8 s |
 | Word error rate, five unseen visits | 10.3% (6.8 to 14.7%) | 11.6% (7.5 to 16.0%) |
 | Words given to the right speaker | 99.2% or better | 98.8% or better |
