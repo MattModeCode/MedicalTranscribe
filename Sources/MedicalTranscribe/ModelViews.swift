@@ -98,7 +98,7 @@ private struct ModelRow: View {
                 Button("Delete", systemImage: "trash") { confirmsDelete = true }
                     .labelStyle(.iconOnly).buttonStyle(.borderless)
                     .help("Delete \(model.name)")
-                    .disabled(app.isWorking)
+                    .disabled(app.working != nil)
             }
         case nil:
             let button = Button("Get \(model.downloadSize.formatted(.byteCount(style: .file)))") { app.download(model) }

@@ -4,7 +4,11 @@ import Foundation
 
 /// Runs speech recognition and speaker detection. Everything happens in this process; nothing is uploaded.
 public actor Transcriber {
-    private enum Loaded { case parakeet(neuralEngine: AsrManager, gpu: AsrManager), onnx(Recognizer) }
+    private enum Loaded {
+        case cohere([CoherePipeline.LoadedModels])
+        case parakeet(neuralEngine: AsrManager, gpu: AsrManager)
+        case onnx(Recognizer)
+    }
     private enum LoadedSpeakers { case coreML(Nemotron3Models), onnx(SpeakerDetector) }
 
     private var speech: (id: String, engine: Loaded)?
@@ -49,6 +53,8 @@ public actor Transcriber {
         _ samples: [Float], _ model: SpeechModel, _ directory: URL, _ progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [Token] {
         switch try await loadSpeech(model, directory) {
+        case .cohere(let lanes):
+            return try await Self.recognize(samples, lanes, progress)
         case .parakeet(let neuralEngine, let gpu):
             // Long recordings are shared between the Neural Engine and the GPU, which takes about a third off the wait.
             // The GPU gets less because speaker detection runs there first.
@@ -62,6 +68,49 @@ public actor Transcriber {
         case .onnx(let recognizer):
             return try await Self.recognize(samples, with: recognizer, progress)
         }
+    }
+
+    private static func recognize(
+        _ samples: [Float], _ lanes: [CoherePipeline.LoadedModels],
+        _ progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [Token] {
+        // The model always processes 35 s at a time, so chunks close to that waste the least work.
+        let chunks = Chunker.split(samples, minSeconds: 24, maxSeconds: 34.5)
+        return try await withThrowingTaskGroup(of: (Int, [Token], CoherePipeline.LoadedModels).self) { group in
+            var next = 0, done = 0, results = [[Token]](repeating: [], count: chunks.count)
+            func start(on models: CoherePipeline.LoadedModels) {
+                guard next < chunks.count else { return }
+                let index = next
+                next += 1
+                group.addTask { (index, try await decode(samples, chunks[index], models), models) }
+            }
+            // Whichever processor finishes first takes the next chunk.
+            for models in lanes { start(on: models) }
+            for try await (index, tokens, models) in group {
+                results[index] = tokens
+                done += 1
+                progress(Double(done) / Double(chunks.count))
+                start(on: models)
+            }
+            return results.flatMap { $0 }
+        }
+    }
+
+    private static func decode(
+        _ samples: [Float], _ range: Range<Int>, _ models: CoherePipeline.LoadedModels
+    ) async throws -> [Token] {
+        try Task.checkCancellation()
+        // Skips digital silence, where this kind of model could make up words.
+        if CoherePipeline.isEffectivelySilent(samples[range]) { return [] }
+        let result = try await CoherePipeline().transcribe(audio: Array(samples[range]), models: models)
+        if result.cappedWindows > 0, range.count > 4 * AudioLoader.sampleRate {
+            // Very fast speech ran past the model's length limit. Halves fit, and nothing is lost.
+            let cut = Chunker.quietPoint(in: samples, near: (range.lowerBound + range.upperBound) / 2, within: range.count / 4)
+            return try await decode(samples, range.lowerBound..<cut, models) + decode(samples, cut..<range.upperBound, models)
+        }
+        let offset = Double(range.lowerBound) / Double(AudioLoader.sampleRate)
+        let timed = (result.wordTimings ?? []).map { Token(text: $0.word, start: offset + $0.startTime, end: offset + $0.endTime) }
+        return Transcript.tokens(for: result.text, timed: timed, from: offset)
     }
 
     private static func recognize(
@@ -123,7 +172,21 @@ public actor Transcriber {
         if let speech, speech.id == model.id { return speech.engine }
         speech = nil  // frees the previous model before loading the next
         let engine: Loaded
-        if model.engine == .parakeetCoreML {
+        if model.engine == .cohereCoreML {
+            // Nearly all the time goes to the decoder, which writes one word piece at a time. Each lane works on its own
+            // chunk, and spreading lanes over every processor is over twice as fast as using the Neural Engine alone.
+            let load = { (encoder: MLComputeUnits, decoder: MLComputeUnits) in
+                try await CoherePipeline.loadModels(
+                    encoderDir: directory, decoderDir: directory, vocabDir: directory, model: .transcribe2Nano,
+                    decoderVariant: .v5Int8, encoderComputeUnits: encoder, decoderComputeUnits: decoder)
+            }
+            do {
+                let cpu = try await load(.cpuAndNeuralEngine, .cpuOnly)
+                let gpu = try await load(.cpuAndNeuralEngine, .cpuAndGPU)
+                let neuralEngine = try await load(.cpuAndNeuralEngine, .cpuAndNeuralEngine)
+                engine = .cohere([cpu, gpu, neuralEngine, cpu, cpu, gpu, neuralEngine, cpu])
+            } catch { throw TranscribeError.modelLoad(model.name) }
+        } else if model.engine == .parakeetCoreML {
             do {
                 let neuralEngine = AsrManager(), gpu = AsrManager()
                 try await neuralEngine.loadModels(AsrModels.loadLocal(from: directory, version: .ultra))

@@ -6,7 +6,7 @@ public struct ModelFile: Sendable {
 }
 
 public struct SpeechModel: Identifiable, Sendable {
-    enum Engine { case parakeetCoreML, parakeetONNX, medASR, speakersCoreML, speakersONNX }
+    enum Engine { case cohereCoreML, parakeetCoreML, parakeetONNX, medASR, speakersCoreML, speakersONNX }
 
     public let id: String
     public let name: String
@@ -27,7 +27,7 @@ extension SpeechModel {
     /// Models that suit this Mac's processor. The first is the recommended one.
     public static let speech: [SpeechModel] = {
         #if arch(arm64)
-        [parakeetUltra, medASR]
+        [cohereNano, parakeetUltra, medASR]
         #else
         [parakeetCompact, parakeetUltra, medASR]
         #endif
@@ -47,16 +47,25 @@ extension SpeechModel {
             engine: engine, files: files)
     }()
 
+    #if arch(arm64)
+    private static let cohereNano = SpeechModel(
+        id: "cohere-transcribe-2-nano", name: "Cohere Transcribe 2.0 Nano", use: "Conversation",
+        summary: "Most accurate for visits and interviews.",
+        credit: "Cohere Transcribe 2.0 Nano by Cohere Labs, Apache 2.0",
+        licenseURL: URL(string: "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano")!,
+        engine: .cohereCoreML, files: Files.cohereNano)
+    #endif
+
     private static let parakeetUltra: SpeechModel = {
         #if arch(arm64)
         let id = "parakeet-ultra", engine = Engine.parakeetCoreML, files = Files.parakeetUltra
-        let summary = "Best for visits and interviews. Runs on the Neural Engine."
+        let use = "Conversation, fastest", summary = "Quickest for visits and interviews, but makes more mistakes."
         #else
         let id = "parakeet-ultra-onnx", engine = Engine.parakeetONNX, files = Files.parakeetUltraONNX
-        let summary = "More accurate for visits and interviews, but several times slower on Intel."
+        let use = "Conversation", summary = "More accurate for visits and interviews, but several times slower on Intel."
         #endif
         return SpeechModel(
-            id: id, name: "Parakeet Ultra", use: "Conversation", summary: summary,
+            id: id, name: "Parakeet Ultra", use: use, summary: summary,
             credit: "Parakeet by NVIDIA, Ultra by Moondream, CC BY 4.0",
             licenseURL: URL(string: "https://huggingface.co/moondream/parakeet-ultra")!,
             engine: engine, files: files)

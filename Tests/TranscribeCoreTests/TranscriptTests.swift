@@ -96,3 +96,48 @@ private func activity(_ perSecond: [UInt8]) -> SpeakerActivity {
     defer { try? FileManager.default.removeItem(at: file) }
     await #expect(throws: TranscribeError.self) { try await AudioLoader.load(file) }
 }
+
+@Test func libraryKeepsEditsAndSurvivesADamagedFile() throws {
+    let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let library = Library(directory: directory)
+    #expect(try library.load().records.isEmpty)
+
+    var transcript = Transcript(
+        tokens: tokens("Any chest pain? None at all.", every: 1), activity: activity([1, 1, 1, 2, 2, 2]), duration: 6, dictation: false)
+    transcript.turns[1].text = "Only on stairs."
+    transcript.speakerNames[2] = "Mrs Okafor"
+    let folder = Folder(name: "Cardiology")
+    var record = Record(name: "Visit", folder: folder.id, transcript: transcript)
+    try library.save([folder])
+    try library.save(record)
+    record.name = "Follow-up"
+    try library.save(record)
+
+    let loaded = try library.load()
+    #expect(loaded.folders == [folder])
+    #expect(loaded.records.map(\.name) == ["Follow-up"] && loaded.records[0].folder == folder.id)
+    #expect(loaded.records[0].transcript.text(timestamps: false, speakers: true)
+        == "Speaker 1: Any chest pain?\n\nMrs Okafor: Only on stairs.")
+    #expect(record.matches("okafor STAIRS") && !record.matches("okafor ladder"))
+
+    let damaged = directory.appending(path: "\(UUID().uuidString).json")
+    try Data("{".utf8).write(to: damaged)
+    #expect(try library.load().unreadable == 1)
+    #expect(FileManager.default.fileExists(atPath: damaged.path))
+    try library.delete(record.id)
+    #expect(try library.load().records.isEmpty)
+}
+
+@Test func exportSkipsEmptiedParagraphs() {
+    var transcript = Transcript(tokens: tokens("One. Two.", every: 1), activity: activity([1, 2]), duration: 2, dictation: false)
+    transcript.turns[0].text = " "
+    #expect(transcript.text(timestamps: false, speakers: false) == "Two.")
+}
+
+@Test func keepsWordsThatHaveNoTime() {
+    let timed = [Token(text: "take", start: 5, end: 5.2), Token(text: "daily.", start: 6, end: 6.4)]
+    let words = Transcript.words(from: Transcript.tokens(for: "take 5 µg daily.", timed: timed, from: 4))
+    #expect(words.map(\.text) == ["take", "5", "µg", "daily."])
+    #expect(words.map(\.start) == [5, 5.2, 5.2, 6])
+}

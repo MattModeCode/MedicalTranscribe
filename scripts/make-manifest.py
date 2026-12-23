@@ -6,6 +6,8 @@ HF = "https://huggingface.co"
 SETS = {  # name: (repo, commit, file pattern, path prefix removed on disk)
     "parakeetUltra": ("FluidInference/parakeet-ultra-coreml", "95eaa59a39d4394f047a4dc5cce480388a60d1b6",
         r"^(Encoder|Decoder|JointDecisionv3|Preprocessor)\.mlmodelc/|^parakeet_vocab\.json$", ""),
+    "cohereNano": ("FluidInference/cohere-transcribe-2.0-nano-coreml", "e7abe35295a4d6e7cea3d8c81655f7223f10b31f",
+        r"^q8/((cohere_encoder_v3|cohere_cross_kv|cohere_alignment_head|cohere_decoder_cache_external_v5_int8)\.mlmodelc/|(vocab|alignment_tokenizer)\.json$)", "q8/"),
     "nemotronCoreML": ("FluidInference/nemotron-3-diarization-coreml", "25a90f97f254428d4b30374b76af9c74fdee8327",
         r"^monolithic/v2/Nemotron3Diarizer_offline\.mlmodelc/|^learnable_sil_emb\.bin$", "monolithic/v2/"),
     "medASR": ("csukuangfj/sherpa-onnx-medasr-ctc-en-int8-2025-12-25", "780221e413159bd82fcbd728632213cdf1b2bc81",

@@ -15,7 +15,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create .build/{arm64,x86_64}/release/MedicalTranscribe -output "$APP/Contents/MacOS/MedicalTranscribe"
 strip -x "$APP/Contents/MacOS/MedicalTranscribe"
 cp App/Info.plist "$APP/Contents/"
-cp App/AppIcon.icns "$APP/Contents/Resources/"
+cp App/AppIcon.icns THIRD-PARTY-NOTICES.txt "$APP/Contents/Resources/"
 codesign --force --options runtime --entitlements App/MedicalTranscribe.entitlements --sign "${SIGN_IDENTITY:--}" "$APP"
 codesign --verify --strict "$APP"
 ditto -c -k --keepParent "$APP" dist/MedicalTranscribe.zip

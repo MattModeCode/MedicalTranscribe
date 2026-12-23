@@ -15,25 +15,28 @@ struct SpeakerActivity: Sendable {
     var frames: [UInt8]
 }
 
-public struct Transcript: Sendable {
-    public struct Turn: Identifiable, Sendable {
+public struct Transcript: Codable, Sendable {
+    public struct Turn: Codable, Identifiable, Sendable {
         public let id: Int
         /// Numbered from 1 in order of first appearance. Nil when speakers were not detected.
-        public let speaker: Int?
+        public var speaker: Int?
         public let start: Double
         public var text: String
     }
 
-    public let turns: [Turn]
+    public var turns: [Turn]
+    public var speakerNames: [Int: String] = [:]
     public let duration: Double
     public internal(set) var processingTime: Double = 0
-    public var speakerCount: Int { Set(turns.compactMap(\.speaker)).count }
+    /// Speaker numbers in order.
+    public var speakers: [Int] { Set(turns.compactMap(\.speaker)).union(speakerNames.keys).sorted() }
+    public func name(of speaker: Int) -> String { speakerNames[speaker] ?? "Speaker \(speaker)" }
 
     public func text(timestamps: Bool, speakers: Bool) -> String {
-        let speakers = speakers && speakerCount > 1
-        return turns.map { turn in
+        let speakers = speakers && self.speakers.count > 1
+        return turns.filter { !$0.text.allSatisfy(\.isWhitespace) }.map { turn in
             var line = timestamps ? "[\(Self.clock(turn.start, in: duration))] " : ""
-            if speakers, let speaker = turn.speaker { line += "Speaker \(speaker): " }
+            if speakers, let speaker = turn.speaker { line += "\(name(of: speaker)): " }
             return line + turn.text
         }.joined(separator: "\n\n")
     }
@@ -55,6 +58,21 @@ extension Transcript {
         if dictation { words = Self.applyDictation(words) }
         if let activity { Self.assignSpeakers(&words, activity) }
         self.init(turns: Self.turns(from: words), duration: duration)
+    }
+
+    /// One token per word of `text`. A word the model gave no time for takes the end of the word before it,
+    /// so nothing that was said goes missing. `timed` holds the timed words in text order.
+    static func tokens(for text: String, timed: [Token], from start: Double) -> [Token] {
+        var timed = timed[...], last = start
+        return text.split(whereSeparator: \.isWhitespace).map { word in
+            var token = Token(text: " " + word, start: last, end: last)
+            if let match = timed.first, match.text == word {
+                (token.start, token.end) = (match.start, match.end)
+                timed.removeFirst()
+            }
+            last = token.end ?? token.start
+            return token
+        }
     }
 
     static func words(from tokens: [Token]) -> [Word] {
