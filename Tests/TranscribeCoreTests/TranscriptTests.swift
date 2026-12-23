@@ -134,3 +134,10 @@ private func activity(_ perSecond: [UInt8]) -> SpeakerActivity {
     transcript.turns[0].text = " "
     #expect(transcript.text(timestamps: false, speakers: false) == "Two.")
 }
+
+@Test func keepsWordsThatHaveNoTime() {
+    let timed = [Token(text: "take", start: 5, end: 5.2), Token(text: "daily.", start: 6, end: 6.4)]
+    let words = Transcript.words(from: Transcript.tokens(for: "take 5 µg daily.", timed: timed, from: 4))
+    #expect(words.map(\.text) == ["take", "5", "µg", "daily."])
+    #expect(words.map(\.start) == [5, 5.2, 5.2, 6])
+}

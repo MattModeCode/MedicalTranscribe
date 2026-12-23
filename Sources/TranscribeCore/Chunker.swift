@@ -15,9 +15,10 @@ enum Chunker {
         return ranges
     }
 
-    /// The quietest moment within 10 s either side of a position.
-    static func quietPoint(in samples: [Float], near position: Int, sampleRate: Int = AudioLoader.sampleRate) -> Int {
-        let window = position - 10 * sampleRate..<position + 10 * sampleRate
+    /// The quietest moment around a position, by default within 10 s either side.
+    static func quietPoint(in samples: [Float], near position: Int, within reach: Int = 10 * AudioLoader.sampleRate,
+                           sampleRate: Int = AudioLoader.sampleRate) -> Int {
+        let window = position - reach..<position + reach
         return quietest(in: window.clamped(to: 0..<samples.count), of: samples, sampleRate: sampleRate)
     }
 

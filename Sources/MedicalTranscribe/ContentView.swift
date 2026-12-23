@@ -12,11 +12,12 @@ struct ContentView: View {
         NavigationSplitView {
             FolderList().navigationSplitViewColumnWidth(min: 160, ideal: 190)
         } content: {
-            RecordList().navigationSplitViewColumnWidth(min: 220, ideal: 270)
+            RecordList()
+                .navigationTitle(app.placeName)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 270)
         } detail: {
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationTitle(app.record?.name ?? "MedicalTranscribe")
                 .toolbar { toolbar }
         }
         .searchable(text: $app.search, placement: .sidebar, prompt: "Names and text")
@@ -149,6 +150,11 @@ private struct TranscriptView: View {
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
+                    TextField("Name", text: Binding(
+                        get: { record.name }, set: { name in app.update(record.id) { $0.name = name } }))
+                    .textFieldStyle(.plain)
+                    .font(.title.bold())
+                    .help("Rename this transcript")
                     ForEach(transcript.turns) { turn in row(turn) }
                 }
                 .frame(maxWidth: 720, alignment: .leading)

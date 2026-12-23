@@ -8,6 +8,9 @@ public struct Record: Codable, Identifiable, Sendable {
     public let created: Date
     public var transcript: Transcript
 
+    /// The name, or a stand-in when it has been cleared.
+    public var title: String { name.allSatisfy(\.isWhitespace) ? "Untitled" : name }
+
     public init(name: String, folder: Folder.ID?, transcript: Transcript) {
         (id, created) = (UUID(), Date())
         (self.name, self.folder, self.transcript) = (name, folder, transcript)

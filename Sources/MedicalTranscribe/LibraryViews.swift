@@ -80,7 +80,7 @@ struct RecordList: View {
 
     private func row(_ record: Record) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(record.name).font(.headline).lineLimit(1)
+            Text(record.title).font(.headline).lineLimit(1)
             Text("\(record.created.formatted(date: .abbreviated, time: .shortened))  \(Transcript.clock(record.transcript.duration, in: record.transcript.duration))")
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -120,7 +120,7 @@ struct LibraryDialogs: ViewModifier {
             .alert(namingTitle, isPresented: .init(get: { app.naming != nil }, set: { if !$0 { app.naming = nil } }),
                    presenting: app.naming) { target in
                 TextField("Name", text: $app.newName)
-                Button("Save") { app.saveName(target) }
+                Button("Save") { app.saveName(target) }.keyboardShortcut(.defaultAction)
                 Button("Cancel", role: .cancel) {}
             }
             .confirmationDialog(deletionTitle, isPresented: .init(get: { app.deletion != nil }, set: { if !$0 { app.deletion = nil } }),
@@ -147,7 +147,7 @@ struct LibraryDialogs: ViewModifier {
     private var deletionTitle: String {
         switch app.deletion {
         case .records(let ids) where ids.count > 1: "Delete \(ids.count) transcripts?"
-        case .records(let ids): "Delete “\(app.records.first { ids.contains($0.id) }?.name ?? "")”?"
+        case .records(let ids): "Delete “\(app.records.first { ids.contains($0.id) }?.title ?? "")”?"
         case .folder(let folder): "Delete the folder “\(folder.name)”?"
         case nil: ""
         }

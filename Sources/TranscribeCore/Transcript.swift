@@ -60,6 +60,21 @@ extension Transcript {
         self.init(turns: Self.turns(from: words), duration: duration)
     }
 
+    /// One token per word of `text`. A word the model gave no time for takes the end of the word before it,
+    /// so nothing that was said goes missing. `timed` holds the timed words in text order.
+    static func tokens(for text: String, timed: [Token], from start: Double) -> [Token] {
+        var timed = timed[...], last = start
+        return text.split(whereSeparator: \.isWhitespace).map { word in
+            var token = Token(text: " " + word, start: last, end: last)
+            if let match = timed.first, match.text == word {
+                (token.start, token.end) = (match.start, match.end)
+                timed.removeFirst()
+            }
+            last = token.end ?? token.start
+            return token
+        }
+    }
+
     static func words(from tokens: [Token]) -> [Word] {
         var words: [Word] = []
         for token in tokens {

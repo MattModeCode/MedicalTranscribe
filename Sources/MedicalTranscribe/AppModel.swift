@@ -51,6 +51,9 @@ final class AppModel {
 
     /// The open transcript, when exactly one is selected.
     var record: Record? { selection.count == 1 ? records.first { selection.contains($0.id) } : nil }
+    var placeName: String {
+        if case .folder(let id) = place, let folder = folders.first(where: { $0.id == id }) { folder.name } else { "All Transcripts" }
+    }
     var visible: [Record] {
         records.filter { record in
             if case .folder(let id) = place, record.folder != id { return false }
@@ -182,7 +185,7 @@ final class AppModel {
         if chosen.count == 1 {
             let panel = NSSavePanel()
             panel.allowedContentTypes = [format.type]
-            panel.nameFieldStringValue = chosen[0].name
+            panel.nameFieldStringValue = chosen[0].title
             guard panel.runModal() == .OK, let url = panel.url else { return }
             attempt { try write(chosen[0], url) }
         } else if chosen.count > 1 {
@@ -191,7 +194,7 @@ final class AppModel {
             panel.prompt = "Export"
             panel.message = "Choose a folder for \(chosen.count) transcripts."
             guard panel.runModal() == .OK, let folder = panel.url else { return }
-            attempt { for record in chosen { try write(record, format.unusedURL(for: record.name, in: folder)) } }
+            attempt { for record in chosen { try write(record, format.unusedURL(for: record.title, in: folder)) } }
         }
     }
 

@@ -11,12 +11,12 @@ enum ExportFormat: CaseIterable {
     @MainActor func data(_ record: Record, timestamps: Bool, speakers: Bool) throws -> Data {
         let body = record.transcript.text(timestamps: timestamps, speakers: speakers)
         guard self == .word else { return Data(body.utf8) }
-        let page = NSMutableAttributedString(string: record.name + "\n", attributes: [.font: NSFont.boldSystemFont(ofSize: 18)])
+        let page = NSMutableAttributedString(string: record.title + "\n", attributes: [.font: NSFont.boldSystemFont(ofSize: 18)])
         let date = record.created.formatted(date: .long, time: .shortened)
         page.append(NSAttributedString(string: "\(date)\n\n\(body)", attributes: [.font: NSFont.systemFont(ofSize: 12)]))
         return try page.data(
             from: NSRange(location: 0, length: page.length),
-            documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML, .title: record.name])
+            documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML, .title: record.title])
     }
 
     /// Adds a number rather than replacing a file that is already there.

@@ -14,7 +14,7 @@ let package = Package(
         .executableTarget(name: "MedicalTranscribe", dependencies: ["TranscribeCore"]),
         // Runs the same engine from the command line, for benchmarks and end-to-end checks.
         .executableTarget(name: "mt-cli", dependencies: ["TranscribeCore"]),
-        .testTarget(name: "TranscribeCoreTests", dependencies: ["TranscribeCore"]),
+        .testTarget(name: "TranscribeCoreTests", dependencies: ["TranscribeCore", "MedicalTranscribe"]),
     ],
     swiftLanguageModes: [.v5]
 )

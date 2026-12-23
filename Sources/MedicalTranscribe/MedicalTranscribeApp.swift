@@ -45,8 +45,15 @@ struct TranscriptCommands: Commands {
             Divider()
             Button("Rename…") { if let record = app.record { app.rename(.record(record.id)) } }
                 .disabled(app.record == nil)
+            Menu("Rename Speaker") {
+                if let record = app.record {
+                    ForEach(record.transcript.speakers, id: \.self) { speaker in
+                        Button("\(record.transcript.name(of: speaker))…") { app.rename(.speaker(speaker, in: record.id)) }
+                    }
+                }
+            }
+            .disabled(app.record?.transcript.speakers.isEmpty ?? true)
             Button("Delete…") { app.deletion = .records(app.selection) }
-                .keyboardShortcut(.delete)
                 .disabled(app.selection.isEmpty)
         }
         CommandGroup(after: .pasteboard) {
